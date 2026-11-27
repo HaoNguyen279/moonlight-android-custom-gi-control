@@ -75,17 +75,19 @@ public final class GenshinMapping {
         CHAR_3("char_3", "P3", "3", InputType.CHARACTER_SLOT, KEY_3, MOUSE_NONE, false, 3),
         CHAR_4("char_4", "P4", "4", InputType.CHARACTER_SLOT, KEY_4, MOUSE_NONE, false, 4),
 
+        WALK_CTRL("walk_ctrl", "WALK", "CTRL", InputType.KEY, KEY_LCTRL, MOUSE_NONE, false, 0),
+
         AIM_R("aim_r", "AIM", "R", InputType.KEY, KEY_R, MOUSE_NONE, true, 0),
-        GADGET_Z("gadget_z", "GDG", "Z", InputType.KEY, KEY_Z, MOUSE_NONE, true, 0),
-        SPECIAL_T("special_t", "ACT", "T", InputType.KEY, KEY_T, MOUSE_NONE, true, 0),
+        GADGET_Z("gadget_z", "GDG", "Z", InputType.KEY, KEY_Z, MOUSE_NONE, false, 0),
+        SPECIAL_T("special_t", "ACT", "T", InputType.KEY, KEY_T, MOUSE_NONE, false, 0),
         QUEST_NAV_V("quest_nav_v", "NAV", "V", InputType.KEY, KEY_V, MOUSE_NONE, true, 0),
-        DROP_X("drop_x", "DROP", "X", InputType.KEY, KEY_X, MOUSE_NONE, true, 0),
+        DROP_X("drop_x", "DROP", "X", InputType.KEY, KEY_X, MOUSE_NONE, false, 0),
         ELEMENTAL_SIGHT("elemental_sight", "EYE", "MMB", InputType.MOUSE_BUTTON, (short) 0, MOUSE_MIDDLE, true, 0),
 
         MAP_M("map_m", "MAP", "M", InputType.KEY, KEY_M, MOUSE_NONE, true, 0),
         BAG_B("bag_b", "BAG", "B", InputType.KEY, KEY_B, MOUSE_NONE, true, 0),
         CHARACTER_C("char_c", "CHR", "C", InputType.KEY, KEY_C, MOUSE_NONE, true, 0),
-        PAIMON_ESC("paimon_esc", "MENU", "ESC", InputType.KEY, KEY_ESC, MOUSE_NONE, true, 0),
+        PAIMON_ESC("paimon_esc", "MENU", "ESC", InputType.KEY, KEY_ESC, MOUSE_NONE, false, 0),
         QUEST_J("quest_j", "QST", "J", InputType.KEY, KEY_J, MOUSE_NONE, true, 0),
         QUICK_WHEEL_TAB("quick_tab", "WHEEL", "TAB", InputType.KEY, KEY_TAB, MOUSE_NONE, true, 0);
 

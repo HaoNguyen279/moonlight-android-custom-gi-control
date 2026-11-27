@@ -68,14 +68,14 @@ public class GenshinJoystick {
 
     /**
      * Activates the floating joystick at the given touch-down coordinates,
-     * clamped inside the left portion of safeRect so the ring stays on-screen.
+     * clamped inside the left 1/3 of safeRect so the ring stays on-screen.
      */
     public void onPointerDown(int pointerId, float x, float y, RectF safeRect) {
         activePointerId = pointerId;
         active = true;
 
         float minX = safeRect.left + baseRadius * 0.65f;
-        float maxX = safeRect.left + safeRect.width() * 0.48f;
+        float maxX = Math.max(minX, safeRect.left + safeRect.width() / 3.0f);
         float minY = safeRect.top + baseRadius * 0.65f;
         float maxY = safeRect.bottom - baseRadius * 0.65f;
 
@@ -137,19 +137,11 @@ public class GenshinJoystick {
         }
         canvas.drawCircle(cx, cy, baseRadius, strokePaint);
 
-        // 50% walk/run threshold inner ring
-        strokePaint.setStrokeWidth(Math.max(1.5f, baseRadius * 0.02f));
-        strokePaint.setColor(Color.argb(alphaFg / 2, 180, 200, 230));
-        canvas.drawCircle(cx, cy, baseRadius * GenshinInputHandler.DEFAULT_WALK_THRESHOLD, strokePaint);
-
         // Direction indicator line & active highlight when deflected
         float mag = (float) Math.hypot(normX, normY);
         if (active && !editMode && mag >= GenshinInputHandler.DEFAULT_DEADZONE) {
             strokePaint.setStrokeWidth(Math.max(3f, baseRadius * 0.055f));
-            boolean isWalk = mag < GenshinInputHandler.DEFAULT_WALK_THRESHOLD;
-            strokePaint.setColor(isWalk
-                    ? Color.argb(230, 120, 215, 255)
-                    : Color.argb(245, 255, 210, 100));
+            strokePaint.setColor(Color.argb(245, 255, 210, 100));
             canvas.drawLine(cx, cy, kx, ky, strokePaint);
         }
 

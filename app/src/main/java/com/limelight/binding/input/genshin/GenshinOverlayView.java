@@ -379,6 +379,14 @@ public class GenshinOverlayView extends View {
                         binding.lastX = x;
                         binding.lastY = y;
                         inputHandler.sendCameraDelta(dx, dy);
+                    } else if (binding.role == PointerRole.BUTTON && binding.button != null
+                            && supportsHoldDragCamera(binding.button.action)) {
+                        // Holding ATK (LMB) or WHEEL (Tab) and dragging the same finger moves camera / cursor
+                        float dx = x - binding.lastX;
+                        float dy = y - binding.lastY;
+                        binding.lastX = x;
+                        binding.lastY = y;
+                        inputHandler.sendCameraDelta(dx, dy);
                     }
                 }
                 invalidate();
@@ -445,27 +453,38 @@ public class GenshinOverlayView extends View {
                 binding.longPressRunnable = longPress;
                 mainHandler.postDelayed(longPress, GenshinMapping.CHAR_BURST_LONG_PRESS_MS);
             } else {
+                if (hitBtn.action == GenshinMapping.Action.WALK_CTRL) {
+                    hitBtn.toggledActive = !hitBtn.toggledActive;
+                }
+                if (supportsHoldDragCamera(hitBtn.action)) {
+                    inputHandler.resetCameraRemainder();
+                }
                 inputHandler.onActionDown(hitBtn.action);
             }
             invalidate();
             return;
         }
 
-        // 3. Left half empty area -> floating joystick (if not already held)
-        float midX = safeRect.centerX();
-        if (x < midX && joystick != null && joystick.activePointerId == -1) {
+        // 3. Left 1/3 empty area -> floating joystick (if not already held)
+        float joystickBoundaryX = safeRect.left + safeRect.width() / 3.0f;
+        if (x < joystickBoundaryX && joystick != null && joystick.activePointerId == -1) {
             joystick.onPointerDown(pointerId, x, y, safeRect);
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.JOYSTICK, null, x, y));
             invalidate();
             return;
         }
 
-        // 4. Right half empty area -> relative camera drag
-        if (x >= midX && cameraPointerId == -1) {
+        // 4. Right 2/3 empty area -> relative camera drag
+        if (x >= joystickBoundaryX && cameraPointerId == -1) {
             cameraPointerId = pointerId;
             inputHandler.resetCameraRemainder();
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.CAMERA, null, x, y));
         }
+    }
+
+    private static boolean supportsHoldDragCamera(GenshinMapping.Action action) {
+        return action == GenshinMapping.Action.ATTACK
+                || action == GenshinMapping.Action.QUICK_WHEEL_TAB;
     }
 
     private void handlePointerUp(int pointerId, boolean cancelled) {

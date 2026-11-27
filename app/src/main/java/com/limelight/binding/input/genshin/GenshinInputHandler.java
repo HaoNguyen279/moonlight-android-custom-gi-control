@@ -69,16 +69,14 @@ public class GenshinInputHandler {
     private final Set<Byte> pressedMouseButtons = new LinkedHashSet<>();
     private byte activeModifiers = 0;
 
-    // Joystick movement state
+    // Joystick movement state (WASD only; walk/run is toggled via dedicated Left Ctrl button)
     private boolean joyW = false;
     private boolean joyA = false;
     private boolean joyS = false;
     private boolean joyD = false;
-    private boolean joyWalk = false;
 
     // Config
     private float deadzone = DEFAULT_DEADZONE;
-    private float walkThreshold = DEFAULT_WALK_THRESHOLD;
     private float cameraSensitivity = 1.0f;
     private boolean sprintToggleMode = false;
     private boolean sprintUseRmb = false;
@@ -106,10 +104,6 @@ public class GenshinInputHandler {
 
     public void setDeadzone(float deadzone) {
         this.deadzone = Math.max(0.05f, Math.min(0.45f, deadzone));
-    }
-
-    public void setWalkThreshold(float walkThreshold) {
-        this.walkThreshold = Math.max(this.deadzone + 0.05f, Math.min(0.90f, walkThreshold));
     }
 
     public void setCameraSensitivity(float sensitivity) {
@@ -296,7 +290,8 @@ public class GenshinInputHandler {
     }
 
     /**
-     * Updates 8-direction WASD + walk (Left Ctrl) state from normalized joystick coordinates.
+     * Updates 8-direction WASD state from normalized joystick coordinates.
+     * Walk/run mode is toggled separately via the dedicated Left Ctrl button.
      *
      * @param normX [-1..1], positive is right
      * @param normY [-1..1], positive is down (screen coordinates), negative is up
@@ -304,7 +299,7 @@ public class GenshinInputHandler {
     public synchronized void updateJoystick(float normX, float normY) {
         double mag = Math.hypot(normX, normY);
         if (mag < deadzone) {
-            applyJoystickState(false, false, false, false, false);
+            applyJoystickState(false, false, false, false);
             return;
         }
 
@@ -352,15 +347,14 @@ public class GenshinInputHandler {
                 break;
         }
 
-        boolean wantWalk = mag < walkThreshold;
-        applyJoystickState(wantW, wantA, wantS, wantD, wantWalk);
+        applyJoystickState(wantW, wantA, wantS, wantD);
     }
 
     public synchronized void releaseJoystick() {
-        applyJoystickState(false, false, false, false, false);
+        applyJoystickState(false, false, false, false);
     }
 
-    private void applyJoystickState(boolean wantW, boolean wantA, boolean wantS, boolean wantD, boolean wantWalk) {
+    private void applyJoystickState(boolean wantW, boolean wantA, boolean wantS, boolean wantD) {
         // Release keys no longer active first so opposite directions never overlap
         if (joyW && !wantW) {
             releaseKey(GenshinMapping.KEY_W);
@@ -374,14 +368,8 @@ public class GenshinInputHandler {
         if (joyD && !wantD) {
             releaseKey(GenshinMapping.KEY_D);
         }
-        if (joyWalk && !wantWalk) {
-            releaseKey(GenshinMapping.KEY_LCTRL);
-        }
 
         // Press newly active keys immediately
-        if (!joyWalk && wantWalk) {
-            pressKey(GenshinMapping.KEY_LCTRL);
-        }
         if (!joyW && wantW) {
             pressKey(GenshinMapping.KEY_W);
         }
@@ -399,7 +387,6 @@ public class GenshinInputHandler {
         joyA = wantA;
         joyS = wantS;
         joyD = wantD;
-        joyWalk = wantWalk;
     }
 
     /**
@@ -455,7 +442,7 @@ public class GenshinInputHandler {
             releaseMouseButton(mouseSnapshot.get(i));
         }
 
-        joyW = joyA = joyS = joyD = joyWalk = false;
+        joyW = joyA = joyS = joyD = false;
         sprintToggledOn = false;
         activeModifiers = 0;
         cameraRemainderX = 0f;

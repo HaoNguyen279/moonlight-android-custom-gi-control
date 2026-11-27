@@ -103,8 +103,11 @@ public class GenshinProfile {
             scale = 0.80f;
         }
 
-        // Floating joystick default resting zone (bottom-left)
-        layouts.put(ELEMENT_JOYSTICK_ID, new ElementLayout(0.15f, 0.72f, 0.30f * scale, -1));
+        // Floating joystick default resting zone (bottom-left, within left 1/3)
+        layouts.put(ELEMENT_JOYSTICK_ID, new ElementLayout(0.14f, 0.72f, 0.30f * scale, -1));
+
+        // Walk/Run toggle button (Left Ctrl) near top-left of joystick
+        layouts.put(GenshinMapping.Action.WALK_CTRL.id, new ElementLayout(0.06f, 0.44f, 0.095f * scale, -1));
 
         // Primary combat cluster (bottom-right, Genshin Mobile arc around Attack)
         layouts.put(GenshinMapping.Action.ATTACK.id,     new ElementLayout(0.87f, 0.76f, 0.20f * scale, -1));

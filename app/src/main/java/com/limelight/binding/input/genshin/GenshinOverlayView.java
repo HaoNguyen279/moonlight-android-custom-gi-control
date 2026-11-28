@@ -84,6 +84,7 @@ public class GenshinOverlayView extends View {
     private int globalOpacity = 75;
     private float globalSizeScale = 1.0f;
     private boolean showSecondaryRow = true;
+    private boolean useGameUi = true;
 
     // Small in-game utility pills (top-center)
     private final RectF btnEditRect = new RectF();
@@ -126,6 +127,7 @@ public class GenshinOverlayView extends View {
         this.globalOpacity = Math.max(15, Math.min(100, prefConfig.genshinOpacity));
         this.globalSizeScale = Math.max(0.6f, Math.min(1.5f, prefConfig.genshinButtonScale / 100f));
         this.showSecondaryRow = prefConfig.genshinShowSecondaryBar;
+        this.useGameUi = prefConfig.genshinUseGameUi;
 
         inputHandler.setCameraSensitivity(prefConfig.genshinCameraSensitivity / 100f);
         inputHandler.setSprintToggleMode(prefConfig.genshinSprintToggle);
@@ -304,7 +306,7 @@ public class GenshinOverlayView extends View {
                 btn.toggledActive = inputHandler.isSprintToggleMode() && inputHandler.isSprintToggledOn();
             }
             btn.draw(canvas, fillPaint, strokePaint, textPaint,
-                    globalOpacity, editing, selectedEditTarget == btn, sprintUseRmb);
+                    globalOpacity, editing, selectedEditTarget == btn, sprintUseRmb, useGameUi);
         }
 
         if (editing) {

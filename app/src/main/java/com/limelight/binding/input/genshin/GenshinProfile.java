@@ -104,30 +104,32 @@ public class GenshinProfile {
         }
 
         // Floating joystick default resting zone (bottom-left, within left 1/3)
-        layouts.put(ELEMENT_JOYSTICK_ID, new ElementLayout(0.14f, 0.72f, 0.30f * scale, -1));
+        layouts.put(ELEMENT_JOYSTICK_ID, new ElementLayout(0.14f, 0.74f, 0.30f * scale, -1));
 
-        // Walk/Run toggle button (Left Ctrl) near top-left of joystick
-        layouts.put(GenshinMapping.Action.WALK_CTRL.id, new ElementLayout(0.06f, 0.44f, 0.095f * scale, -1));
+        // Walk/Run toggle button (Left Ctrl) above-left of joystick
+        layouts.put(GenshinMapping.Action.WALK_CTRL.id, new ElementLayout(0.06f, 0.46f, 0.095f * scale, -1));
 
-        // Primary combat cluster (bottom-right, Genshin Mobile arc around Attack)
-        layouts.put(GenshinMapping.Action.ATTACK.id,     new ElementLayout(0.87f, 0.76f, 0.20f * scale, -1));
-        layouts.put(GenshinMapping.Action.SPRINT.id,     new ElementLayout(0.76f, 0.86f, 0.135f * scale, -1));
-        layouts.put(GenshinMapping.Action.JUMP.id,       new ElementLayout(0.94f, 0.56f, 0.135f * scale, -1));
-        layouts.put(GenshinMapping.Action.SKILL_E.id,    new ElementLayout(0.76f, 0.65f, 0.145f * scale, -1));
-        layouts.put(GenshinMapping.Action.BURST_Q.id,    new ElementLayout(0.67f, 0.75f, 0.145f * scale, -1));
-        layouts.put(GenshinMapping.Action.INTERACT_F.id, new ElementLayout(0.66f, 0.54f, 0.115f * scale, -1));
+        // Primary combat cluster matching authentic Genshin Impact Mobile default layout:
+        // Bottom row: [Gadget Z] [Skill E] [BIG Attack] [Dash/Sprint bottom-right of Attack]
+        // Upper arc:  [Aim R] [Burst Q above-left of Attack] [Jump above Dash on right edge]
+        layouts.put(GenshinMapping.Action.ATTACK.id,     new ElementLayout(0.845f, 0.78f, 0.21f * scale, -1));
+        layouts.put(GenshinMapping.Action.SPRINT.id,     new ElementLayout(0.945f, 0.86f, 0.135f * scale, -1));
+        layouts.put(GenshinMapping.Action.JUMP.id,       new ElementLayout(0.945f, 0.67f, 0.135f * scale, -1));
+        layouts.put(GenshinMapping.Action.SKILL_E.id,    new ElementLayout(0.740f, 0.86f, 0.145f * scale, -1));
+        layouts.put(GenshinMapping.Action.BURST_Q.id,    new ElementLayout(0.775f, 0.65f, 0.155f * scale, -1));
+        layouts.put(GenshinMapping.Action.INTERACT_F.id, new ElementLayout(0.640f, 0.54f, 0.115f * scale, -1));
 
-        // Character party column (mid-right)
-        layouts.put(GenshinMapping.Action.CHAR_1.id, new ElementLayout(0.95f, 0.17f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.CHAR_2.id, new ElementLayout(0.95f, 0.28f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.CHAR_3.id, new ElementLayout(0.95f, 0.39f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.CHAR_4.id, new ElementLayout(0.86f, 0.39f, 0.105f * scale, -1));
+        // Character party column vertically stacked along right edge above Jump
+        layouts.put(GenshinMapping.Action.CHAR_1.id, new ElementLayout(0.945f, 0.19f, 0.095f * scale, -1));
+        layouts.put(GenshinMapping.Action.CHAR_2.id, new ElementLayout(0.945f, 0.295f, 0.095f * scale, -1));
+        layouts.put(GenshinMapping.Action.CHAR_3.id, new ElementLayout(0.945f, 0.40f, 0.095f * scale, -1));
+        layouts.put(GenshinMapping.Action.CHAR_4.id, new ElementLayout(0.945f, 0.505f, 0.095f * scale, -1));
 
         // Secondary contextual combat/exploration buttons
-        layouts.put(GenshinMapping.Action.AIM_R.id,     new ElementLayout(0.84f, 0.54f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.GADGET_Z.id,  new ElementLayout(0.75f, 0.48f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.SPECIAL_T.id, new ElementLayout(0.67f, 0.39f, 0.105f * scale, -1));
-        layouts.put(GenshinMapping.Action.DROP_X.id,    new ElementLayout(0.58f, 0.86f, 0.105f * scale, -1));
+        layouts.put(GenshinMapping.Action.AIM_R.id,     new ElementLayout(0.680f, 0.71f, 0.105f * scale, -1));
+        layouts.put(GenshinMapping.Action.GADGET_Z.id,  new ElementLayout(0.645f, 0.86f, 0.105f * scale, -1));
+        layouts.put(GenshinMapping.Action.SPECIAL_T.id, new ElementLayout(0.740f, 0.48f, 0.105f * scale, -1));
+        layouts.put(GenshinMapping.Action.DROP_X.id,    new ElementLayout(0.555f, 0.86f, 0.105f * scale, -1));
 
         // Top utility bar hugging the top edge (BAR:ON/OFF & EDIT are at the bottom edge)
         float topY = 0.062f;

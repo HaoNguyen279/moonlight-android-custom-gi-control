@@ -88,7 +88,7 @@ public final class GenshinMapping {
         DROP_X("drop_x", "DROP", "X", InputType.KEY, KEY_X, MOUSE_NONE, false, 0),
         ELEMENTAL_SIGHT("elemental_sight", "EYE", "MMB", InputType.MOUSE_BUTTON, (short) 0, MOUSE_MIDDLE, true, 0),
 
-        MAP_M("map_m", "MAP", "M", InputType.KEY, KEY_M, MOUSE_NONE, true, 0),
+        MAP_M("map_m", "MAP", "M", InputType.KEY, KEY_M, MOUSE_NONE, false, 0),
         BAG_B("bag_b", "BAG", "B", InputType.KEY, KEY_B, MOUSE_NONE, true, 0),
         CHARACTER_C("char_c", "CHR", "C", InputType.KEY, KEY_C, MOUSE_NONE, true, 0),
         PAIMON_ESC("paimon_esc", "MENU", "ESC", InputType.KEY, KEY_ESC, MOUSE_NONE, false, 0),

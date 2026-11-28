@@ -53,33 +53,36 @@ public class GenshinButton {
     }
 
     public void draw(Canvas canvas, Paint fillPaint, Paint strokePaint, Paint textPaint,
-                     int globalOpacity, boolean editMode, boolean selected, boolean sprintUseRmb) {
+                     int globalOpacity, boolean editMode, boolean selected, boolean sprintUseRmb,
+                     boolean useGameUi) {
         if (!visible) {
             return;
         }
 
         int effOpacity = (layout.opacity >= 0) ? layout.opacity : globalOpacity;
-        int alphaBg = Math.round(effOpacity * 1.55f);     // max ~155 for translucent glass look
-        int alphaFg = Math.round(effOpacity * 2.45f);     // crisp border & label
+        int alphaBg = Math.round(effOpacity * (useGameUi ? 1.35f : 1.55f));
+        int alphaFg = Math.round(effOpacity * 2.45f);
         alphaBg = Math.max(25, Math.min(220, alphaBg));
         alphaFg = Math.max(50, Math.min(255, alphaFg));
 
         float drawRadius = pressed ? radius * 0.91f : radius;
 
-        // Accent colors per action role (original neutral/gold/cyan palette)
         int accentColor = getAccentColor();
         int fillColor;
         if (pressed || toggledActive) {
             fillColor = Color.argb(Math.min(230, alphaBg + 60),
                     Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor));
         } else {
-            fillColor = Color.argb(alphaBg, 22, 26, 36);
+            fillColor = useGameUi
+                    ? Color.argb(alphaBg, 16, 20, 30)
+                    : Color.argb(alphaBg, 22, 26, 36);
         }
 
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(fillColor);
         canvas.drawCircle(cx, cy, drawRadius, fillPaint);
 
+        // Outer metallic/glow ring
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(Math.max(2f, drawRadius * 0.075f));
         if (editMode && selected) {
@@ -88,13 +91,42 @@ public class GenshinButton {
             strokePaint.setColor(Color.argb(220, 255, 190, 60));
         } else if (pressed || toggledActive) {
             strokePaint.setColor(Color.argb(255, 255, 255, 255));
+        } else if (useGameUi) {
+            strokePaint.setColor(Color.argb(alphaFg, 236, 226, 200));
         } else {
             strokePaint.setColor(Color.argb(alphaFg,
                     Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
         }
         canvas.drawCircle(cx, cy, drawRadius, strokePaint);
 
-        // Main label
+        if (useGameUi) {
+            // Subtle inner accent rim for polished RPG HUD medallion look
+            strokePaint.setStrokeWidth(Math.max(1.2f, drawRadius * 0.032f));
+            strokePaint.setColor(Color.argb(alphaFg * 2 / 3,
+                    Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+            canvas.drawCircle(cx, cy, drawRadius * 0.86f, strokePaint);
+
+            int iconColor = (pressed || toggledActive)
+                    ? Color.argb(255, 255, 255, 255)
+                    : Color.argb(alphaFg, 248, 244, 232);
+            GenshinGameIcons.drawIcon(canvas, action, cx, cy - drawRadius * 0.06f, drawRadius * 0.56f,
+                    fillPaint, strokePaint, textPaint, iconColor);
+
+            // Compact PC key tag at bottom edge
+            String badge = (action == GenshinMapping.Action.SPRINT && sprintUseRmb)
+                    ? "RMB"
+                    : action.keyBadge;
+            float badgeTextSize = Math.max(9f, drawRadius * 0.24f);
+            textPaint.setStyle(Paint.Style.FILL);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setTextSize(badgeTextSize);
+            textPaint.setFakeBoldText(false);
+            textPaint.setColor(Color.argb(Math.max(40, alphaFg * 4 / 5), 255, 225, 150));
+            canvas.drawText(badge, cx, cy + drawRadius * 0.78f, textPaint);
+            return;
+        }
+
+        // Classic text-label mode
         textPaint.setStyle(Paint.Style.FILL);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setColor(Color.argb(alphaFg, 245, 247, 252));

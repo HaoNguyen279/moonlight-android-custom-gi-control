@@ -308,6 +308,8 @@
     <string name="category_genshin_overlay_settings">Genshin Impact Touch Overlay (KB+M)</string>
     <string name="title_genshin_mode">Enable Genshin Mode</string>
     <string name="summary_genshin_mode">Show Genshin Impact Mobile touch controls mapped to PC keyboard &amp; mouse (disables default gamepad OSC)</string>
+    <string name="title_genshin_game_ui">Use Game UI icons</string>
+    <string name="summary_genshin_game_ui">Render game-style vector icons on overlay buttons instead of text labels</string>
     <string name="title_genshin_profile">Layout profile</string>
     <string name="summary_genshin_profile">Choose which saved button layout profile to use</string>
     <string name="genshin_profile_default">Default (Phone)</string>

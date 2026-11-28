@@ -78,6 +78,7 @@ public class PreferenceConfiguration {
     private static final String GENSHIN_SPRINT_TOGGLE_PREF_STRING = "checkbox_genshin_sprint_toggle";
     private static final String GENSHIN_SPRINT_RMB_PREF_STRING = "checkbox_genshin_sprint_rmb";
     private static final String GENSHIN_SHOW_SECONDARY_PREF_STRING = "checkbox_genshin_show_secondary";
+    private static final String GENSHIN_GAME_UI_PREF_STRING = "checkbox_genshin_game_ui";
 
     static final String DEFAULT_RESOLUTION = "1280x720";
     static final String DEFAULT_FPS = "60";
@@ -127,6 +128,7 @@ public class PreferenceConfiguration {
     private static final boolean DEFAULT_GENSHIN_SPRINT_TOGGLE = false;
     private static final boolean DEFAULT_GENSHIN_SPRINT_RMB = false;
     private static final boolean DEFAULT_GENSHIN_SHOW_SECONDARY = true;
+    private static final boolean DEFAULT_GENSHIN_GAME_UI = true;
 
     public static final int FRAME_PACING_MIN_LATENCY = 0;
     public static final int FRAME_PACING_BALANCED = 1;
@@ -184,6 +186,7 @@ public class PreferenceConfiguration {
     public boolean genshinSprintToggle;
     public boolean genshinSprintUseRmb;
     public boolean genshinShowSecondaryBar;
+    public boolean genshinUseGameUi;
 
     public static boolean isNativeResolution(int width, int height) {
         // It's not a native resolution if it matches an existing resolution option
@@ -639,6 +642,7 @@ public class PreferenceConfiguration {
         config.genshinSprintToggle = prefs.getBoolean(GENSHIN_SPRINT_TOGGLE_PREF_STRING, DEFAULT_GENSHIN_SPRINT_TOGGLE);
         config.genshinSprintUseRmb = prefs.getBoolean(GENSHIN_SPRINT_RMB_PREF_STRING, DEFAULT_GENSHIN_SPRINT_RMB);
         config.genshinShowSecondaryBar = prefs.getBoolean(GENSHIN_SHOW_SECONDARY_PREF_STRING, DEFAULT_GENSHIN_SHOW_SECONDARY);
+        config.genshinUseGameUi = prefs.getBoolean(GENSHIN_GAME_UI_PREF_STRING, DEFAULT_GENSHIN_GAME_UI);
 
         return config;
     }

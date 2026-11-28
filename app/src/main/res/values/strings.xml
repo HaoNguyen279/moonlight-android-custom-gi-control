@@ -329,6 +329,8 @@
     <string name="summary_genshin_sprint_rmb">Send Right Mouse Button instead of Left Shift for Sprint/Dash</string>
     <string name="title_genshin_show_secondary">Show secondary utility bar by default</string>
     <string name="summary_genshin_show_secondary">Display top/secondary keys (M, B, C, Esc, J, V, Tab, R, Z, T, X, Eye) on stream start</string>
+    <string name="title_genshin_radial_bar">Group BAR buttons into radial menu</string>
+    <string name="summary_genshin_radial_bar">Collapse secondary BAR buttons into a single button that expands into an animated center wheel</string>
     <string name="title_reset_genshin">Reset saved Genshin layouts</string>
     <string name="summary_reset_genshin">Restore all Genshin overlay profiles to their default positions and sizes</string>
     <string name="dialog_title_reset_genshin">Reset Genshin Layouts</string>

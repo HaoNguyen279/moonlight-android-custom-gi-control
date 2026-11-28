@@ -52,6 +52,24 @@ public class GenshinButton {
         return (dx * dx + dy * dy) <= (r * r);
     }
 
+    public void drawAt(Canvas canvas, float overrideCx, float overrideCy, float overrideRadius,
+                       Paint fillPaint, Paint strokePaint, Paint textPaint,
+                       int globalOpacity, boolean sprintUseRmb, boolean useGameUi) {
+        float savedCx = this.cx;
+        float savedCy = this.cy;
+        float savedR = this.radius;
+        boolean savedVis = this.visible;
+        this.cx = overrideCx;
+        this.cy = overrideCy;
+        this.radius = overrideRadius;
+        this.visible = true;
+        draw(canvas, fillPaint, strokePaint, textPaint, globalOpacity, false, false, sprintUseRmb, useGameUi);
+        this.cx = savedCx;
+        this.cy = savedCy;
+        this.radius = savedR;
+        this.visible = savedVis;
+    }
+
     public void draw(Canvas canvas, Paint fillPaint, Paint strokePaint, Paint textPaint,
                      int globalOpacity, boolean editMode, boolean selected, boolean sprintUseRmb,
                      boolean useGameUi) {

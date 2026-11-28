@@ -265,6 +265,12 @@
             android:title="@string/title_genshin_show_secondary"
             android:summary="@string/summary_genshin_show_secondary"
             android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="checkbox_genshin_radial_bar"
+            android:dependency="checkbox_genshin_mode"
+            android:title="@string/title_genshin_radial_bar"
+            android:summary="@string/summary_genshin_radial_bar"
+            android:defaultValue="false" />
         <com.limelight.preferences.ConfirmResetGenshinPreference
             android:dependency="checkbox_genshin_mode"
             android:title="@string/title_reset_genshin"

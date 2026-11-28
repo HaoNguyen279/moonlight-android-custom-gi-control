@@ -59,7 +59,7 @@ public class GenshinInputHandler {
     public static final float DEFAULT_DEADZONE = 0.15f;
     public static final float DEFAULT_WALK_THRESHOLD = 0.50f;
     public static final float MIN_CAMERA_SENSITIVITY = 0.5f;
-    public static final float MAX_CAMERA_SENSITIVITY = 2.0f;
+    public static final float MAX_CAMERA_SENSITIVITY = 5.0f;
 
     private final InputSink sink;
     private final GenshinMapping mapping;
@@ -223,6 +223,9 @@ public class GenshinInputHandler {
             case CHARACTER_SLOT:
                 // Handled on tap release or long-press timer by overlay
                 break;
+            case SOFT_KEYBOARD:
+                // Handled directly by overlay callback (Game.toggleKeyboard)
+                break;
         }
     }
 
@@ -243,6 +246,7 @@ public class GenshinInputHandler {
                 }
                 break;
             case CHARACTER_SLOT:
+            case SOFT_KEYBOARD:
                 break;
         }
     }

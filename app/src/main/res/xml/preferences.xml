@@ -215,8 +215,8 @@
             android:summary="@string/summary_genshin_camera_sensitivity"
             android:dialogMessage="@string/summary_genshin_camera_sensitivity"
             seekbar:min="50"
-            seekbar:step="5"
-            android:max="200"
+            seekbar:step="10"
+            android:max="500"
             android:defaultValue="100"
             android:text="@string/suffix_genshin_percent" />
         <com.limelight.preferences.SeekBarPreference

@@ -315,7 +315,7 @@
     <string name="genshin_profile_tablet">Tablet</string>
     <string name="genshin_profile_custom">Custom</string>
     <string name="title_genshin_camera_sensitivity">Camera sensitivity</string>
-    <string name="summary_genshin_camera_sensitivity" formatted="false">Right-screen drag camera speed (50% = 0.5x, 200% = 2.0x)</string>
+    <string name="summary_genshin_camera_sensitivity" formatted="false">Right-screen drag camera speed (50% = 0.5x, 500% = 5.0x)</string>
     <string name="title_genshin_button_scale">Button size</string>
     <string name="summary_genshin_button_scale" formatted="false">Scale all Genshin overlay controls (60%–150%)</string>
     <string name="title_genshin_opacity">Overlay opacity</string>

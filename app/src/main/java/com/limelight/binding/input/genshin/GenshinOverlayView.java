@@ -63,6 +63,7 @@ public class GenshinOverlayView extends View {
 
     private final GenshinInputHandler inputHandler;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable onToggleKeyboard;
 
     private GenshinProfile profile;
     private final List<GenshinButton> buttons = new ArrayList<>();
@@ -112,6 +113,10 @@ public class GenshinOverlayView extends View {
         setFocusable(false);
         setFocusableInTouchMode(false);
         applyPreferences(prefConfig);
+    }
+
+    public void setOnToggleKeyboardListener(Runnable listener) {
+        this.onToggleKeyboard = listener;
     }
 
     public void applyPreferences(PreferenceConfiguration prefConfig) {
@@ -228,10 +233,10 @@ public class GenshinOverlayView extends View {
         }
 
         // Small safe margin even on notchless screens so edge buttons aren't clipped
-        float padX = Math.max(insetLeft, w * 0.012f);
-        float padRight = Math.max(insetRight, w * 0.012f);
-        float padTop = Math.max(insetTop, h * 0.015f);
-        float padBottom = Math.max(insetBottom, h * 0.015f);
+        float padX = Math.max(insetLeft, w * 0.010f);
+        float padRight = Math.max(insetRight, w * 0.010f);
+        float padTop = Math.max(insetTop, h * 0.008f);
+        float padBottom = Math.max(insetBottom, h * 0.010f);
 
         safeRect.set(padX, padTop, Math.max(padX + 100f, w - padRight), Math.max(padTop + 100f, h - padBottom));
 
@@ -243,21 +248,21 @@ public class GenshinOverlayView extends View {
             btn.updatePixelBounds(safeRect, globalSizeScale);
         }
 
-        // Top-center compact utility pills (Edit + Hide/Show Secondary)
+        // Bottom-center compact utility pills (BAR:ON/OFF + EDIT) so they never overlap top bar
         float pillH = Math.max(32f, safeRect.height() * 0.068f);
         float pillW = Math.max(66f, safeRect.height() * 0.14f);
         float centerX = safeRect.centerX();
-        float topY = safeRect.top + pillH * 0.15f;
-        btnCollapseRect.set(centerX - pillW - 6f, topY, centerX - 6f, topY + pillH);
-        btnEditRect.set(centerX + 6f, topY, centerX + pillW + 6f, topY + pillH);
+        float bottomY = safeRect.bottom - pillH - 4f;
+        btnCollapseRect.set(centerX - pillW - 6f, bottomY, centerX - 6f, bottomY + pillH);
+        btnEditRect.set(centerX + 6f, bottomY, centerX + pillW + 6f, bottomY + pillH);
 
-        // Edit mode toolbar centered near top
+        // Edit mode toolbar centered at bottom so top bar stays unobstructed while editing
         float tbH = Math.max(38f, safeRect.height() * 0.085f);
         float tbW = Math.max(64f, safeRect.width() * 0.095f);
         float gap = 8f;
         float totalW = tbW * 6 + gap * 5;
         float startX = safeRect.centerX() - totalW * 0.5f;
-        float tbY = safeRect.top + 8f;
+        float tbY = safeRect.bottom - tbH - 6f;
 
         tbMoveRect.set(startX, tbY, startX + tbW, tbY + tbH);
         tbResizeRect.set(tbMoveRect.right + gap, tbY, tbMoveRect.right + gap + tbW, tbY + tbH);
@@ -452,6 +457,10 @@ public class GenshinOverlayView extends View {
                 };
                 binding.longPressRunnable = longPress;
                 mainHandler.postDelayed(longPress, GenshinMapping.CHAR_BURST_LONG_PRESS_MS);
+            } else if (hitBtn.action.inputType == GenshinMapping.InputType.SOFT_KEYBOARD) {
+                if (onToggleKeyboard != null) {
+                    onToggleKeyboard.run();
+                }
             } else {
                 if (hitBtn.action == GenshinMapping.Action.WALK_CTRL) {
                     hitBtn.toggledActive = !hitBtn.toggledActive;
@@ -630,7 +639,7 @@ public class GenshinOverlayView extends View {
                 float dy = y - editStartTouchY;
                 if (editMode == EditMode.MOVE) {
                     targetLayout.centerX = clamp(editStartCx + dx / safeRect.width(), 0.03f, 0.97f);
-                    targetLayout.centerY = clamp(editStartCy + dy / safeRect.height(), 0.06f, 0.94f);
+                    targetLayout.centerY = clamp(editStartCy + dy / safeRect.height(), 0.04f, 0.96f);
                 } else if (editMode == EditMode.RESIZE) {
                     float delta = (dx - dy) / safeRect.height() * 0.5f;
                     float minSz = (selectedEditTarget == joystick) ? 0.16f : 0.065f;

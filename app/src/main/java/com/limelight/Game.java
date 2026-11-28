@@ -2043,8 +2043,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // This case is for fingers
             else
             {
-                if (genshinOverlayView != null && genshinOverlayView.getVisibility() == View.VISIBLE) {
-                    // Genshin overlay owns all finger touch input when enabled
+                if (genshinOverlayView != null
+                        && genshinOverlayView.getVisibility() == View.VISIBLE
+                        && !genshinOverlayView.isMousePassthroughMode()) {
+                    // Genshin overlay owns all finger touch input when active
                     return true;
                 }
 

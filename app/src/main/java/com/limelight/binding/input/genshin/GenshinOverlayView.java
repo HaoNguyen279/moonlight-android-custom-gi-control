@@ -85,10 +85,12 @@ public class GenshinOverlayView extends View {
     private float globalSizeScale = 1.0f;
     private boolean showSecondaryRow = true;
     private boolean useGameUi = true;
+    private boolean mousePassthroughMode = false;
 
-    // Small in-game utility pills (top-center)
-    private final RectF btnEditRect = new RectF();
+    // Small in-game utility pills (bottom-center)
     private final RectF btnCollapseRect = new RectF();
+    private final RectF btnMouseModeRect = new RectF();
+    private final RectF btnEditRect = new RectF();
 
     // Edit Mode state & floating toolbar rects
     private EditMode editMode = EditMode.NONE;
@@ -186,6 +188,23 @@ public class GenshinOverlayView extends View {
         return editMode != EditMode.NONE;
     }
 
+    public boolean isMousePassthroughMode() {
+        return mousePassthroughMode;
+    }
+
+    public void setMousePassthroughMode(boolean enabled) {
+        if (this.mousePassthroughMode == enabled) {
+            return;
+        }
+        releaseAllInputs();
+        if (enabled && editMode != EditMode.NONE) {
+            editMode = EditMode.NONE;
+            selectedEditTarget = null;
+        }
+        this.mousePassthroughMode = enabled;
+        invalidate();
+    }
+
     public void setEditMode(EditMode mode) {
         if (this.editMode == mode) {
             return;
@@ -250,13 +269,15 @@ public class GenshinOverlayView extends View {
             btn.updatePixelBounds(safeRect, globalSizeScale);
         }
 
-        // Bottom-center compact utility pills (BAR:ON/OFF + EDIT) so they never overlap top bar
+        // Bottom-center compact utility pills (BAR:ON/OFF + MOUSE + EDIT) so they never overlap top bar
         float pillH = Math.max(32f, safeRect.height() * 0.068f);
-        float pillW = Math.max(66f, safeRect.height() * 0.14f);
+        float pillW = Math.max(66f, safeRect.height() * 0.145f);
+        float pillGap = 8f;
         float centerX = safeRect.centerX();
         float bottomY = safeRect.bottom - pillH - 4f;
-        btnCollapseRect.set(centerX - pillW - 6f, bottomY, centerX - 6f, bottomY + pillH);
-        btnEditRect.set(centerX + 6f, bottomY, centerX + pillW + 6f, bottomY + pillH);
+        btnMouseModeRect.set(centerX - pillW * 0.5f, bottomY, centerX + pillW * 0.5f, bottomY + pillH);
+        btnCollapseRect.set(btnMouseModeRect.left - pillGap - pillW, bottomY, btnMouseModeRect.left - pillGap, bottomY + pillH);
+        btnEditRect.set(btnMouseModeRect.right + pillGap, bottomY, btnMouseModeRect.right + pillGap + pillW, bottomY + pillH);
 
         // Edit mode toolbar centered at bottom so top bar stays unobstructed while editing
         float tbH = Math.max(38f, safeRect.height() * 0.085f);
@@ -278,6 +299,12 @@ public class GenshinOverlayView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (safeRect.width() <= 0 || safeRect.height() <= 0) {
+            return;
+        }
+
+        // In Mouse Passthrough mode, hide all overlay buttons and keep only the toggle pill visible
+        if (mousePassthroughMode) {
+            drawPillButton(canvas, btnMouseModeRect, "UI:OFF", true);
             return;
         }
 
@@ -313,6 +340,7 @@ public class GenshinOverlayView extends View {
             drawEditToolbar(canvas);
         } else {
             drawPillButton(canvas, btnCollapseRect, showSecondaryRow ? "BAR:ON" : "BAR:OFF", false);
+            drawPillButton(canvas, btnMouseModeRect, "MOUSE", false);
             drawPillButton(canvas, btnEditRect, "EDIT", false);
         }
     }
@@ -348,6 +376,19 @@ public class GenshinOverlayView extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (mousePassthroughMode) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (btnMouseModeRect.contains(event.getX(), event.getY())) {
+                    setMousePassthroughMode(false);
+                    return true;
+                }
+                // Let touch fall through to Moonlight's default trackpad/mouse TouchContext
+                return false;
+            }
+            return false;
+        }
+
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             requestUnbufferedDispatch(event);
         }
@@ -416,7 +457,12 @@ public class GenshinOverlayView extends View {
     }
 
     private void handlePointerDown(int pointerId, float x, float y) {
-        // 1. Top utility pills (Collapse / Edit)
+        // 1. Bottom utility pills (Collapse / Mouse Mode / Edit)
+        if (btnMouseModeRect.contains(x, y)) {
+            pointerBindings.put(pointerId, new PointerBinding(PointerRole.TOOLBAR, null, x, y));
+            setMousePassthroughMode(true);
+            return;
+        }
         if (btnEditRect.contains(x, y)) {
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.TOOLBAR, null, x, y));
             setEditMode(EditMode.MOVE);

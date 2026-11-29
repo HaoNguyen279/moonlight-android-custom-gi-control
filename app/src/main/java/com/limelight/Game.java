@@ -512,6 +512,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // Genshin Mode uses KB+M packets exclusively and disables default gamepad OSC
             genshinInputHandler = new GenshinInputHandler(GenshinInputHandler.fromConnection(conn));
             genshinOverlayView = new GenshinOverlayView(this, genshinInputHandler, prefConfig);
+            genshinOverlayView.setOnToggleKeyboardListener(new Runnable() {
+                @Override
+                public void run() {
+                    toggleKeyboard();
+                }
+            });
             FrameLayout rootLayout = (FrameLayout) streamView.getParent();
             FrameLayout.LayoutParams genshinParams = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2037,8 +2043,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // This case is for fingers
             else
             {
-                if (genshinOverlayView != null && genshinOverlayView.getVisibility() == View.VISIBLE) {
-                    // Genshin overlay owns all finger touch input when enabled
+                if (genshinOverlayView != null
+                        && genshinOverlayView.getVisibility() == View.VISIBLE
+                        && !genshinOverlayView.isMousePassthroughMode()) {
+                    // Genshin overlay owns all finger touch input when active
                     return true;
                 }
 

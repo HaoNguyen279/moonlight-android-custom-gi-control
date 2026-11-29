@@ -143,16 +143,23 @@ public class GenshinInputHandlerTest {
     }
 
     @Test
-    public void joystickWalkThresholdHoldsAndReleasesLeftCtrl() {
-        // Magnitude 0.35 (< 0.50) -> walk = Left Ctrl + W
+    public void joystickNeverAutoHoldsCtrlAndWalkButtonSendsCtrl() {
+        // Small deflection (0.35) sends only W, never Left Ctrl
         handler.updateJoystick(0f, -0.35f);
         assertTrue(handler.isKeyPressed(GenshinMapping.KEY_W));
-        assertTrue(handler.isKeyPressed(GenshinMapping.KEY_LCTRL));
-        assertEquals(KeyboardPacket.MODIFIER_CTRL, handler.getActiveModifiers());
+        assertFalse(handler.isKeyPressed(GenshinMapping.KEY_LCTRL));
+        assertEquals(0, handler.getActiveModifiers());
 
-        // Push to magnitude 0.85 (>= 0.50) -> run = W only, Ctrl released
+        // Large deflection (0.85) sends only W
         handler.updateJoystick(0f, -0.85f);
         assertTrue(handler.isKeyPressed(GenshinMapping.KEY_W));
+        assertFalse(handler.isKeyPressed(GenshinMapping.KEY_LCTRL));
+
+        // Dedicated WALK_CTRL button sends Left Ctrl down/up to toggle walk/run in Genshin PC
+        handler.onActionDown(GenshinMapping.Action.WALK_CTRL);
+        assertTrue(handler.isKeyPressed(GenshinMapping.KEY_LCTRL));
+        assertEquals(KeyboardPacket.MODIFIER_CTRL, handler.getActiveModifiers());
+        handler.onActionUp(GenshinMapping.Action.WALK_CTRL);
         assertFalse(handler.isKeyPressed(GenshinMapping.KEY_LCTRL));
         assertEquals(0, handler.getActiveModifiers());
 
@@ -165,6 +172,12 @@ public class GenshinInputHandlerTest {
     public void everyButton100TimesSymmetricDownUp() {
         for (GenshinMapping.Action action : GenshinMapping.Action.values()) {
             sink.clear();
+            if (action.inputType == GenshinMapping.InputType.SOFT_KEYBOARD) {
+                handler.onActionDown(action);
+                handler.onActionUp(action);
+                assertEquals(0, sink.events.size());
+                continue;
+            }
             if (action.inputType == GenshinMapping.InputType.CHARACTER_SLOT) {
                 for (int i = 0; i < 100; i++) {
                     handler.tapCharacterSlot(action.characterSlot);
@@ -195,14 +208,14 @@ public class GenshinInputHandlerTest {
 
     @Test
     public void releaseAllClearsFiveSimultaneousInputs() {
-        // Simulate 5-finger combat: joystick NW walk + Attack LMB + Sprint Shift + Skill E + Elemental Sight MMB
-        handler.updateJoystick(-0.25f, -0.25f); // W + A + LCtrl
+        // Simulate 5-finger combat: joystick NW + Attack LMB + Sprint Shift + Skill E + Elemental Sight MMB
+        handler.updateJoystick(-0.7f, -0.7f); // W + A
         handler.onActionDown(GenshinMapping.Action.ATTACK); // LMB
         handler.onActionDown(GenshinMapping.Action.SPRINT); // LShift
         handler.onActionDown(GenshinMapping.Action.SKILL_E); // E
         handler.onActionDown(GenshinMapping.Action.ELEMENTAL_SIGHT); // MMB
 
-        assertTrue(handler.getPressedKeyCount() >= 5);
+        assertTrue(handler.getPressedKeyCount() >= 4);
         assertEquals(2, handler.getPressedMouseButtonCount());
 
         // Simulate focus loss / disconnect
@@ -266,11 +279,11 @@ public class GenshinInputHandlerTest {
         assertEquals(1, sink.events.get(0).extra);
 
         sink.clear();
-        handler.setCameraSensitivity(2.0f);
+        handler.setCameraSensitivity(5.0f);
         handler.sendCameraDelta(10.0f, -5.0f);
         assertEquals(1, sink.events.size());
-        assertEquals(20, sink.events.get(0).code);
-        assertEquals(-10, sink.events.get(0).extra);
+        assertEquals(50, sink.events.get(0).code);
+        assertEquals(-25, sink.events.get(0).extra);
     }
 
     @Test

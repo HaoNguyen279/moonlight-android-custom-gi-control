@@ -19,6 +19,7 @@ public final class GenshinMapping {
 
     // Standard Win32 Virtual Key codes with GFE 0x8000 prefix
     public static final short KEY_TAB    = vk(0x09);
+    public static final short KEY_ENTER  = vk(0x0D);
     public static final short KEY_ESC    = vk(0x1B);
     public static final short KEY_SPACE  = vk(0x20);
 
@@ -35,6 +36,7 @@ public final class GenshinMapping {
     public static final short KEY_F      = vk(0x46);
     public static final short KEY_J      = vk(0x4A);
     public static final short KEY_M      = vk(0x4D);
+    public static final short KEY_O      = vk(0x4F);
     public static final short KEY_Q      = vk(0x51);
     public static final short KEY_R      = vk(0x52);
     public static final short KEY_S      = vk(0x53);
@@ -42,6 +44,7 @@ public final class GenshinMapping {
     public static final short KEY_V      = vk(0x56);
     public static final short KEY_W      = vk(0x57);
     public static final short KEY_X      = vk(0x58);
+    public static final short KEY_Y      = vk(0x59);
     public static final short KEY_Z      = vk(0x5A);
 
     public static final short KEY_LSHIFT = vk(0xA0);
@@ -59,7 +62,8 @@ public final class GenshinMapping {
         KEY,
         MOUSE_BUTTON,
         SPRINT,
-        CHARACTER_SLOT
+        CHARACTER_SLOT,
+        SOFT_KEYBOARD
     }
 
     public enum Action {
@@ -75,19 +79,25 @@ public final class GenshinMapping {
         CHAR_3("char_3", "P3", "3", InputType.CHARACTER_SLOT, KEY_3, MOUSE_NONE, false, 3),
         CHAR_4("char_4", "P4", "4", InputType.CHARACTER_SLOT, KEY_4, MOUSE_NONE, false, 4),
 
+        WALK_CTRL("walk_ctrl", "WALK", "CTRL", InputType.KEY, KEY_LCTRL, MOUSE_NONE, false, 0),
+
         AIM_R("aim_r", "AIM", "R", InputType.KEY, KEY_R, MOUSE_NONE, true, 0),
-        GADGET_Z("gadget_z", "GDG", "Z", InputType.KEY, KEY_Z, MOUSE_NONE, true, 0),
-        SPECIAL_T("special_t", "ACT", "T", InputType.KEY, KEY_T, MOUSE_NONE, true, 0),
+        GADGET_Z("gadget_z", "GDG", "Z", InputType.KEY, KEY_Z, MOUSE_NONE, false, 0),
+        SPECIAL_T("special_t", "ACT", "T", InputType.KEY, KEY_T, MOUSE_NONE, false, 0),
         QUEST_NAV_V("quest_nav_v", "NAV", "V", InputType.KEY, KEY_V, MOUSE_NONE, true, 0),
-        DROP_X("drop_x", "DROP", "X", InputType.KEY, KEY_X, MOUSE_NONE, true, 0),
+        DROP_X("drop_x", "DROP", "X", InputType.KEY, KEY_X, MOUSE_NONE, false, 0),
         ELEMENTAL_SIGHT("elemental_sight", "EYE", "MMB", InputType.MOUSE_BUTTON, (short) 0, MOUSE_MIDDLE, true, 0),
 
-        MAP_M("map_m", "MAP", "M", InputType.KEY, KEY_M, MOUSE_NONE, true, 0),
+        MAP_M("map_m", "MAP", "M", InputType.KEY, KEY_M, MOUSE_NONE, false, 0),
         BAG_B("bag_b", "BAG", "B", InputType.KEY, KEY_B, MOUSE_NONE, true, 0),
         CHARACTER_C("char_c", "CHR", "C", InputType.KEY, KEY_C, MOUSE_NONE, true, 0),
-        PAIMON_ESC("paimon_esc", "MENU", "ESC", InputType.KEY, KEY_ESC, MOUSE_NONE, true, 0),
+        PAIMON_ESC("paimon_esc", "MENU", "ESC", InputType.KEY, KEY_ESC, MOUSE_NONE, false, 0),
         QUEST_J("quest_j", "QST", "J", InputType.KEY, KEY_J, MOUSE_NONE, true, 0),
-        QUICK_WHEEL_TAB("quick_tab", "WHEEL", "TAB", InputType.KEY, KEY_TAB, MOUSE_NONE, true, 0);
+        QUICK_WHEEL_TAB("quick_tab", "WHEEL", "TAB", InputType.KEY, KEY_TAB, MOUSE_NONE, true, 0),
+        KEY_Y_BTN("key_y", "Y", "Y", InputType.KEY, KEY_Y, MOUSE_NONE, true, 0),
+        KEY_O_BTN("key_o", "O", "O", InputType.KEY, KEY_O, MOUSE_NONE, true, 0),
+        ENTER_BTN("enter", "ENT", "ENT", InputType.KEY, KEY_ENTER, MOUSE_NONE, true, 0),
+        SOFT_KEYBOARD("soft_kb", "KB", "IME", InputType.SOFT_KEYBOARD, (short) 0, MOUSE_NONE, true, 0);
 
         public final String id;
         public final String label;

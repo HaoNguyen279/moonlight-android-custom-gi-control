@@ -1,5 +1,6 @@
 package com.limelight.binding.input.genshin;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -14,6 +15,8 @@ import android.view.DisplayCutout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Toast;
 
 import com.limelight.preferences.PreferenceConfiguration;
@@ -63,6 +66,7 @@ public class GenshinOverlayView extends View {
 
     private final GenshinInputHandler inputHandler;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable onToggleKeyboard;
 
     private GenshinProfile profile;
     private final List<GenshinButton> buttons = new ArrayList<>();
@@ -83,10 +87,22 @@ public class GenshinOverlayView extends View {
     private int globalOpacity = 75;
     private float globalSizeScale = 1.0f;
     private boolean showSecondaryRow = true;
+    private boolean useGameUi = true;
+    private boolean radialBarMode = false;
+    private boolean mousePassthroughMode = false;
 
-    // Small in-game utility pills (top-center)
-    private final RectF btnEditRect = new RectF();
+    // Animated center radial BAR menu state
+    private boolean radialMenuOpen = false;
+    private float radialProgress = 0f;
+    private ValueAnimator radialAnimator;
+    private final List<GenshinButton> radialButtons = new ArrayList<>();
+    private GenshinButton activeRadialButton = null;
+    private int activeRadialPointerId = -1;
+
+    // Small in-game utility pills (bottom-center)
     private final RectF btnCollapseRect = new RectF();
+    private final RectF btnMouseModeRect = new RectF();
+    private final RectF btnEditRect = new RectF();
 
     // Edit Mode state & floating toolbar rects
     private EditMode editMode = EditMode.NONE;
@@ -114,6 +130,10 @@ public class GenshinOverlayView extends View {
         applyPreferences(prefConfig);
     }
 
+    public void setOnToggleKeyboardListener(Runnable listener) {
+        this.onToggleKeyboard = listener;
+    }
+
     public void applyPreferences(PreferenceConfiguration prefConfig) {
         if (prefConfig == null) {
             return;
@@ -121,6 +141,8 @@ public class GenshinOverlayView extends View {
         this.globalOpacity = Math.max(15, Math.min(100, prefConfig.genshinOpacity));
         this.globalSizeScale = Math.max(0.6f, Math.min(1.5f, prefConfig.genshinButtonScale / 100f));
         this.showSecondaryRow = prefConfig.genshinShowSecondaryBar;
+        this.useGameUi = prefConfig.genshinUseGameUi;
+        this.radialBarMode = prefConfig.genshinRadialBar;
 
         inputHandler.setCameraSensitivity(prefConfig.genshinCameraSensitivity / 100f);
         inputHandler.setSprintToggleMode(prefConfig.genshinSprintToggle);
@@ -139,13 +161,17 @@ public class GenshinOverlayView extends View {
 
     private void rebuildElementsFromProfile() {
         buttons.clear();
+        radialButtons.clear();
         joystick = new GenshinJoystick(profile.getLayout(GenshinProfile.ELEMENT_JOYSTICK_ID));
         for (GenshinMapping.Action action : GenshinMapping.Action.values()) {
             GenshinProfile.ElementLayout el = profile.getLayout(action.id);
             if (el != null) {
                 GenshinButton btn = new GenshinButton(action, el);
-                btn.visible = !action.secondary || showSecondaryRow;
+                btn.visible = !action.secondary || (!radialBarMode && showSecondaryRow);
                 buttons.add(btn);
+                if (action.secondary) {
+                    radialButtons.add(btn);
+                }
             }
         }
     }
@@ -161,6 +187,11 @@ public class GenshinOverlayView extends View {
         }
         pointerBindings.clear();
         cameraPointerId = -1;
+        if (activeRadialButton != null) {
+            activeRadialButton.pressed = false;
+            activeRadialButton = null;
+            activeRadialPointerId = -1;
+        }
 
         for (GenshinButton btn : buttons) {
             btn.activePointerId = -1;
@@ -179,9 +210,29 @@ public class GenshinOverlayView extends View {
         return editMode != EditMode.NONE;
     }
 
+    public boolean isMousePassthroughMode() {
+        return mousePassthroughMode;
+    }
+
+    public void setMousePassthroughMode(boolean enabled) {
+        if (this.mousePassthroughMode == enabled) {
+            return;
+        }
+        releaseAllInputs();
+        if (enabled && editMode != EditMode.NONE) {
+            editMode = EditMode.NONE;
+            selectedEditTarget = null;
+        }
+        this.mousePassthroughMode = enabled;
+        invalidate();
+    }
+
     public void setEditMode(EditMode mode) {
         if (this.editMode == mode) {
             return;
+        }
+        if (radialMenuOpen) {
+            closeRadialMenu(true);
         }
         releaseAllInputs();
         this.editMode = mode;
@@ -191,6 +242,60 @@ public class GenshinOverlayView extends View {
             selectedEditTarget = buttons.get(0);
         }
         invalidate();
+    }
+
+    private void openRadialMenu() {
+        if (radialMenuOpen) {
+            return;
+        }
+        releaseAllInputs();
+        radialMenuOpen = true;
+        if (radialAnimator != null) {
+            radialAnimator.cancel();
+        }
+        radialAnimator = ValueAnimator.ofFloat(radialProgress, 1f);
+        radialAnimator.setDuration(220);
+        radialAnimator.setInterpolator(new OvershootInterpolator(1.05f));
+        radialAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                radialProgress = (Float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        radialAnimator.start();
+    }
+
+    private void closeRadialMenu(boolean immediate) {
+        if (activeRadialButton != null) {
+            GenshinButton btn = activeRadialButton;
+            activeRadialButton = null;
+            activeRadialPointerId = -1;
+            btn.pressed = false;
+            if (btn.action.inputType != GenshinMapping.InputType.SOFT_KEYBOARD) {
+                inputHandler.onActionUp(btn.action);
+            }
+        }
+        radialMenuOpen = false;
+        if (radialAnimator != null) {
+            radialAnimator.cancel();
+        }
+        if (immediate) {
+            radialProgress = 0f;
+            invalidate();
+            return;
+        }
+        radialAnimator = ValueAnimator.ofFloat(radialProgress, 0f);
+        radialAnimator.setDuration(150);
+        radialAnimator.setInterpolator(new DecelerateInterpolator());
+        radialAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                radialProgress = (Float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        radialAnimator.start();
     }
 
     @Override
@@ -228,10 +333,10 @@ public class GenshinOverlayView extends View {
         }
 
         // Small safe margin even on notchless screens so edge buttons aren't clipped
-        float padX = Math.max(insetLeft, w * 0.012f);
-        float padRight = Math.max(insetRight, w * 0.012f);
-        float padTop = Math.max(insetTop, h * 0.015f);
-        float padBottom = Math.max(insetBottom, h * 0.015f);
+        float padX = Math.max(insetLeft, w * 0.010f);
+        float padRight = Math.max(insetRight, w * 0.010f);
+        float padTop = Math.max(insetTop, h * 0.008f);
+        float padBottom = Math.max(insetBottom, h * 0.010f);
 
         safeRect.set(padX, padTop, Math.max(padX + 100f, w - padRight), Math.max(padTop + 100f, h - padBottom));
 
@@ -239,25 +344,27 @@ public class GenshinOverlayView extends View {
             joystick.updatePixelBounds(safeRect, globalSizeScale);
         }
         for (GenshinButton btn : buttons) {
-            btn.visible = !btn.action.secondary || showSecondaryRow || editMode != EditMode.NONE;
+            btn.visible = !btn.action.secondary || (!radialBarMode && showSecondaryRow) || editMode != EditMode.NONE;
             btn.updatePixelBounds(safeRect, globalSizeScale);
         }
 
-        // Top-center compact utility pills (Edit + Hide/Show Secondary)
+        // Bottom-center compact utility pills (BAR:ON/OFF + MOUSE + EDIT) so they never overlap top bar
         float pillH = Math.max(32f, safeRect.height() * 0.068f);
-        float pillW = Math.max(66f, safeRect.height() * 0.14f);
+        float pillW = Math.max(66f, safeRect.height() * 0.145f);
+        float pillGap = 8f;
         float centerX = safeRect.centerX();
-        float topY = safeRect.top + pillH * 0.15f;
-        btnCollapseRect.set(centerX - pillW - 6f, topY, centerX - 6f, topY + pillH);
-        btnEditRect.set(centerX + 6f, topY, centerX + pillW + 6f, topY + pillH);
+        float bottomY = safeRect.bottom - pillH - 4f;
+        btnMouseModeRect.set(centerX - pillW * 0.5f, bottomY, centerX + pillW * 0.5f, bottomY + pillH);
+        btnCollapseRect.set(btnMouseModeRect.left - pillGap - pillW, bottomY, btnMouseModeRect.left - pillGap, bottomY + pillH);
+        btnEditRect.set(btnMouseModeRect.right + pillGap, bottomY, btnMouseModeRect.right + pillGap + pillW, bottomY + pillH);
 
-        // Edit mode toolbar centered near top
+        // Edit mode toolbar centered at bottom so top bar stays unobstructed while editing
         float tbH = Math.max(38f, safeRect.height() * 0.085f);
         float tbW = Math.max(64f, safeRect.width() * 0.095f);
         float gap = 8f;
         float totalW = tbW * 6 + gap * 5;
         float startX = safeRect.centerX() - totalW * 0.5f;
-        float tbY = safeRect.top + 8f;
+        float tbY = safeRect.bottom - tbH - 6f;
 
         tbMoveRect.set(startX, tbY, startX + tbW, tbY + tbH);
         tbResizeRect.set(tbMoveRect.right + gap, tbY, tbMoveRect.right + gap + tbW, tbY + tbH);
@@ -271,6 +378,18 @@ public class GenshinOverlayView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (safeRect.width() <= 0 || safeRect.height() <= 0) {
+            return;
+        }
+
+        // In Mouse Passthrough mode, hide all overlay buttons and keep only the toggle pill visible
+        if (mousePassthroughMode) {
+            drawPillButton(canvas, btnMouseModeRect, "UI:OFF", true);
+            return;
+        }
+
+        // When animated center radial BAR menu is open (or animating), temporarily hide all other controls
+        if (radialMenuOpen || radialProgress > 0.01f) {
+            drawRadialMenu(canvas);
             return;
         }
 
@@ -299,15 +418,83 @@ public class GenshinOverlayView extends View {
                 btn.toggledActive = inputHandler.isSprintToggleMode() && inputHandler.isSprintToggledOn();
             }
             btn.draw(canvas, fillPaint, strokePaint, textPaint,
-                    globalOpacity, editing, selectedEditTarget == btn, sprintUseRmb);
+                    globalOpacity, editing, selectedEditTarget == btn, sprintUseRmb, useGameUi);
         }
 
         if (editing) {
             drawEditToolbar(canvas);
         } else {
-            drawPillButton(canvas, btnCollapseRect, showSecondaryRow ? "BAR:ON" : "BAR:OFF", false);
+            String barLabel = radialBarMode ? "BAR+" : (showSecondaryRow ? "BAR:ON" : "BAR:OFF");
+            drawPillButton(canvas, btnCollapseRect, barLabel, false);
+            drawPillButton(canvas, btnMouseModeRect, "MOUSE", false);
             drawPillButton(canvas, btnEditRect, "EDIT", false);
         }
+    }
+
+    private float getRadialMaxRingRadius() {
+        return Math.min(safeRect.width(), safeRect.height()) * 0.34f;
+    }
+
+    private float getRadialItemRadius(float progress) {
+        float baseR = Math.max(24f, Math.min(safeRect.height() * 0.068f, getRadialMaxRingRadius() * 0.27f));
+        return baseR * (0.35f + 0.65f * clamp(progress, 0f, 1.15f));
+    }
+
+    private float getRadialCloseRadius(float progress) {
+        float baseR = Math.max(26f, safeRect.height() * 0.072f);
+        return baseR * (0.50f + 0.50f * clamp(progress, 0f, 1.05f));
+    }
+
+    private void drawRadialMenu(Canvas canvas) {
+        float clamped = clamp(radialProgress, 0f, 1f);
+        float wheelCx = safeRect.centerX();
+        float wheelCy = safeRect.centerY();
+        float ringR = getRadialMaxRingRadius() * radialProgress;
+
+        // Soft backdrop dim
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(Color.argb(Math.round(120 * clamped), 8, 12, 20));
+        canvas.drawRect(0, 0, getWidth(), getHeight(), fillPaint);
+
+        // Subtle glowing ring connecting the expanded buttons
+        if (ringR > 4f) {
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(Math.max(2f, safeRect.height() * 0.004f));
+            strokePaint.setColor(Color.argb(Math.round(130 * clamped), 236, 224, 192));
+            canvas.drawCircle(wheelCx, wheelCy, ringR, strokePaint);
+        }
+
+        // Draw each grouped secondary BAR button evenly around the center circle
+        int count = radialButtons.size();
+        float itemR = getRadialItemRadius(radialProgress);
+        int effOpacity = Math.max(15, Math.round(Math.max(85, globalOpacity) * clamped));
+        boolean sprintUseRmb = inputHandler.isSprintUseRmb();
+        for (int i = 0; i < count; i++) {
+            double angle = -Math.PI / 2.0 + (2.0 * Math.PI * i / count);
+            float bx = wheelCx + (float) Math.cos(angle) * ringR;
+            float by = wheelCy + (float) Math.sin(angle) * ringR;
+            radialButtons.get(i).drawAt(canvas, bx, by, itemR,
+                    fillPaint, strokePaint, textPaint, effOpacity, sprintUseRmb, useGameUi);
+        }
+
+        // Center close button (X)
+        float closeR = getRadialCloseRadius(radialProgress);
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(Color.argb(Math.round(215 * clamped), 34, 40, 56));
+        canvas.drawCircle(wheelCx, wheelCy, closeR, fillPaint);
+
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setStrokeWidth(Math.max(2.5f, closeR * 0.085f));
+        strokePaint.setColor(Color.argb(Math.round(240 * clamped), 255, 225, 150));
+        canvas.drawCircle(wheelCx, wheelCy, closeR, strokePaint);
+
+        // Crisp X icon
+        float cross = closeR * 0.34f;
+        strokePaint.setStrokeWidth(Math.max(3f, closeR * 0.10f));
+        strokePaint.setStrokeCap(Paint.Cap.ROUND);
+        strokePaint.setColor(Color.argb(Math.round(255 * clamped), 255, 255, 255));
+        canvas.drawLine(wheelCx - cross, wheelCy - cross, wheelCx + cross, wheelCy + cross, strokePaint);
+        canvas.drawLine(wheelCx + cross, wheelCy - cross, wheelCx - cross, wheelCy + cross, strokePaint);
     }
 
     private void drawEditToolbar(Canvas canvas) {
@@ -341,12 +528,29 @@ public class GenshinOverlayView extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (mousePassthroughMode) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (btnMouseModeRect.contains(event.getX(), event.getY())) {
+                    setMousePassthroughMode(false);
+                    return true;
+                }
+                // Let touch fall through to Moonlight's default trackpad/mouse TouchContext
+                return false;
+            }
+            return false;
+        }
+
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             requestUnbufferedDispatch(event);
         }
 
         if (editMode != EditMode.NONE) {
             return handleEditTouch(event);
+        }
+
+        if (radialMenuOpen) {
+            return handleRadialTouch(event);
         }
 
         int actionMasked = event.getActionMasked();
@@ -379,6 +583,14 @@ public class GenshinOverlayView extends View {
                         binding.lastX = x;
                         binding.lastY = y;
                         inputHandler.sendCameraDelta(dx, dy);
+                    } else if (binding.role == PointerRole.BUTTON && binding.button != null
+                            && supportsHoldDragCamera(binding.button.action)) {
+                        // Holding ATK (LMB) or WHEEL (Tab) and dragging the same finger moves camera / cursor
+                        float dx = x - binding.lastX;
+                        float dy = y - binding.lastY;
+                        binding.lastX = x;
+                        binding.lastY = y;
+                        inputHandler.sendCameraDelta(dx, dy);
                     }
                 }
                 invalidate();
@@ -401,7 +613,12 @@ public class GenshinOverlayView extends View {
     }
 
     private void handlePointerDown(int pointerId, float x, float y) {
-        // 1. Top utility pills (Collapse / Edit)
+        // 1. Bottom utility pills (Collapse / Mouse Mode / Edit)
+        if (btnMouseModeRect.contains(x, y)) {
+            pointerBindings.put(pointerId, new PointerBinding(PointerRole.TOOLBAR, null, x, y));
+            setMousePassthroughMode(true);
+            return;
+        }
         if (btnEditRect.contains(x, y)) {
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.TOOLBAR, null, x, y));
             setEditMode(EditMode.MOVE);
@@ -411,9 +628,13 @@ public class GenshinOverlayView extends View {
         }
         if (btnCollapseRect.contains(x, y)) {
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.TOOLBAR, null, x, y));
-            showSecondaryRow = !showSecondaryRow;
-            updateGeometry();
-            invalidate();
+            if (radialBarMode) {
+                openRadialMenu();
+            } else {
+                showSecondaryRow = !showSecondaryRow;
+                updateGeometry();
+                invalidate();
+            }
             return;
         }
 
@@ -444,28 +665,43 @@ public class GenshinOverlayView extends View {
                 };
                 binding.longPressRunnable = longPress;
                 mainHandler.postDelayed(longPress, GenshinMapping.CHAR_BURST_LONG_PRESS_MS);
+            } else if (hitBtn.action.inputType == GenshinMapping.InputType.SOFT_KEYBOARD) {
+                if (onToggleKeyboard != null) {
+                    onToggleKeyboard.run();
+                }
             } else {
+                if (hitBtn.action == GenshinMapping.Action.WALK_CTRL) {
+                    hitBtn.toggledActive = !hitBtn.toggledActive;
+                }
+                if (supportsHoldDragCamera(hitBtn.action)) {
+                    inputHandler.resetCameraRemainder();
+                }
                 inputHandler.onActionDown(hitBtn.action);
             }
             invalidate();
             return;
         }
 
-        // 3. Left half empty area -> floating joystick (if not already held)
-        float midX = safeRect.centerX();
-        if (x < midX && joystick != null && joystick.activePointerId == -1) {
+        // 3. Left 1/3 empty area -> floating joystick (if not already held)
+        float joystickBoundaryX = safeRect.left + safeRect.width() / 3.0f;
+        if (x < joystickBoundaryX && joystick != null && joystick.activePointerId == -1) {
             joystick.onPointerDown(pointerId, x, y, safeRect);
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.JOYSTICK, null, x, y));
             invalidate();
             return;
         }
 
-        // 4. Right half empty area -> relative camera drag
-        if (x >= midX && cameraPointerId == -1) {
+        // 4. Right 2/3 empty area -> relative camera drag
+        if (x >= joystickBoundaryX && cameraPointerId == -1) {
             cameraPointerId = pointerId;
             inputHandler.resetCameraRemainder();
             pointerBindings.put(pointerId, new PointerBinding(PointerRole.CAMERA, null, x, y));
         }
+    }
+
+    private static boolean supportsHoldDragCamera(GenshinMapping.Action action) {
+        return action == GenshinMapping.Action.ATTACK
+                || action == GenshinMapping.Action.QUICK_WHEEL_TAB;
     }
 
     private void handlePointerUp(int pointerId, boolean cancelled) {
@@ -518,6 +754,84 @@ public class GenshinOverlayView extends View {
                 break;
         }
         invalidate();
+    }
+
+    private boolean handleRadialTouch(MotionEvent event) {
+        int action = event.getActionMasked();
+        int idx = event.getActionIndex();
+        int pointerId = event.getPointerId(idx);
+        float x = event.getX(idx);
+        float y = event.getY(idx);
+
+        float wheelCx = safeRect.centerX();
+        float wheelCy = safeRect.centerY();
+
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                if (activeRadialPointerId != -1) {
+                    return true;
+                }
+                // Check center close button first
+                float closeHitR = getRadialCloseRadius(1f) * 1.25f;
+                float cdx = x - wheelCx;
+                float cdy = y - wheelCy;
+                if (cdx * cdx + cdy * cdy <= closeHitR * closeHitR) {
+                    closeRadialMenu(false);
+                    return true;
+                }
+
+                // Check radial item buttons
+                int count = radialButtons.size();
+                float ringR = getRadialMaxRingRadius() * Math.max(0.5f, radialProgress);
+                float hitR = getRadialItemRadius(1f) * 1.18f;
+                for (int i = 0; i < count; i++) {
+                    double angle = -Math.PI / 2.0 + (2.0 * Math.PI * i / count);
+                    float bx = wheelCx + (float) Math.cos(angle) * ringR;
+                    float by = wheelCy + (float) Math.sin(angle) * ringR;
+                    float dx = x - bx;
+                    float dy = y - by;
+                    if (dx * dx + dy * dy <= hitR * hitR) {
+                        GenshinButton btn = radialButtons.get(i);
+                        activeRadialButton = btn;
+                        activeRadialPointerId = pointerId;
+                        btn.pressed = true;
+                        if (btn.action.inputType != GenshinMapping.InputType.SOFT_KEYBOARD) {
+                            inputHandler.onActionDown(btn.action);
+                        }
+                        invalidate();
+                        return true;
+                    }
+                }
+
+                // Tap outside wheel closes menu cleanly
+                closeRadialMenu(false);
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP: {
+                if (activeRadialButton != null && pointerId == activeRadialPointerId) {
+                    GenshinButton btn = activeRadialButton;
+                    activeRadialButton = null;
+                    activeRadialPointerId = -1;
+                    btn.pressed = false;
+                    if (btn.action.inputType == GenshinMapping.InputType.SOFT_KEYBOARD) {
+                        if (onToggleKeyboard != null) {
+                            onToggleKeyboard.run();
+                        }
+                    } else {
+                        inputHandler.onActionUp(btn.action);
+                    }
+                    closeRadialMenu(false);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                closeRadialMenu(true);
+                return true;
+            }
+        }
+        return true;
     }
 
     private GenshinButton findButtonAt(float x, float y) {
@@ -611,7 +925,7 @@ public class GenshinOverlayView extends View {
                 float dy = y - editStartTouchY;
                 if (editMode == EditMode.MOVE) {
                     targetLayout.centerX = clamp(editStartCx + dx / safeRect.width(), 0.03f, 0.97f);
-                    targetLayout.centerY = clamp(editStartCy + dy / safeRect.height(), 0.06f, 0.94f);
+                    targetLayout.centerY = clamp(editStartCy + dy / safeRect.height(), 0.04f, 0.96f);
                 } else if (editMode == EditMode.RESIZE) {
                     float delta = (dx - dy) / safeRect.height() * 0.5f;
                     float minSz = (selectedEditTarget == joystick) ? 0.16f : 0.065f;

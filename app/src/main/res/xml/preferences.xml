@@ -200,6 +200,12 @@
             android:title="@string/title_genshin_mode"
             android:summary="@string/summary_genshin_mode"
             android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="checkbox_genshin_game_ui"
+            android:dependency="checkbox_genshin_mode"
+            android:title="@string/title_genshin_game_ui"
+            android:summary="@string/summary_genshin_game_ui"
+            android:defaultValue="true" />
         <ListPreference
             android:key="list_genshin_profile"
             android:dependency="checkbox_genshin_mode"
@@ -215,8 +221,8 @@
             android:summary="@string/summary_genshin_camera_sensitivity"
             android:dialogMessage="@string/summary_genshin_camera_sensitivity"
             seekbar:min="50"
-            seekbar:step="5"
-            android:max="200"
+            seekbar:step="10"
+            android:max="500"
             android:defaultValue="100"
             android:text="@string/suffix_genshin_percent" />
         <com.limelight.preferences.SeekBarPreference
@@ -259,6 +265,12 @@
             android:title="@string/title_genshin_show_secondary"
             android:summary="@string/summary_genshin_show_secondary"
             android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="checkbox_genshin_radial_bar"
+            android:dependency="checkbox_genshin_mode"
+            android:title="@string/title_genshin_radial_bar"
+            android:summary="@string/summary_genshin_radial_bar"
+            android:defaultValue="false" />
         <com.limelight.preferences.ConfirmResetGenshinPreference
             android:dependency="checkbox_genshin_mode"
             android:title="@string/title_reset_genshin"

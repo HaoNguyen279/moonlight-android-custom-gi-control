@@ -43,9 +43,10 @@ Tất cả nút đều hiển thị nhãn phím PC nhỏ ngay trên nút và đ�
 
 | Thành phần overlay | Thao tác chạm | Gửi lên PC (Genshin mặc định) |
 |---|---|---|
-| **Joystick trái** (nổi theo ngón tay) | Kéo 8 hướng, có deadzone (15%) | `W` / `A` / `S` / `D` (chéo = 2 phím). Nghiêng `< 50%` giữ thêm `Left Ctrl` (đi bộ); `>= 50%` chạy thường. Thả tay nhả hết WASD + Ctrl |
-| **Vùng kéo camera** (nửa phải màn hình, vùng trống) | Kéo 1 ngón | `sendMouseMove` tương đối (`delta * sensitivity`, 0.5x–2.0x), không nhảy con trỏ tuyệt đối |
-| **Tấn công (ATK)** | Chạm = đánh thường, Giữ = đánh tụ lực | `Left Mouse Button` (down/up) |
+| **Joystick trái** (nổi trong 1/3 màn hình trái) | Kéo 8 hướng, có deadzone (15%) | `W` / `A` / `S` / `D` (chéo = 2 phím). Thả tay nhả hết WASD |
+| **Chuyển đi bộ / chạy (WALK)** | Chạm (toggle) | `Left Ctrl` (chuyển đổi giữa đi bộ và chạy trong Genshin PC) |
+| **Vùng kéo camera** (2/3 màn hình phải, vùng trống) | Kéo 1 ngón | `sendMouseMove` tương đối (`delta * sensitivity`, 0.5x–5.0x / 50%–500%), không nhảy con trỏ tuyệt đối |
+| **Tấn công (ATK)** | Chạm = đánh thường; Giữ = đánh tụ lực; **Giữ + kéo = xoay camera luôn** | `Left Mouse Button` (down/up) + `sendMouseMove` tương đối khi kéo |
 | **Kỹ năng nguyên tố (SKILL)** | Chạm / Giữ | `E` |
 | **Nộ (BURST)** | Chạm | `Q` |
 | **Nhảy (JUMP)** | Chạm | `Space` |
@@ -59,7 +60,8 @@ Tất cả nút đều hiển thị nhãn phím PC nhỏ ngay trên nút và đ�
 | **Định vị nhiệm vụ (NAV)** | Chạm | `V` |
 | **Elemental Sight (EYE)** | Giữ | `Middle Mouse Button` |
 | **Rơi khi leo (DROP)** | Chạm | `X` |
-| **Bản đồ / Túi / Nhân vật / Paimon / Nhiệm vụ / Quick Wheel** | Chạm (hàng nút phụ, thu gọn được) | `M` / `B` / `C` / `Esc` / `J` / `Tab` |
+| **Bản đồ / Túi / Nhân vật / Nhiệm vụ / Định vị / Quick Wheel / Y / O / Enter / Bàn phím ảo** | Chạm (hàng nút phụ sát viền trên; **giữ + kéo WHEEL để chọn hướng**; **`KB` mở bàn phím điện thoại để chat**) | `M` / `B` / `C` / `J` / `V` / `Tab` / `Y` / `O` / `Enter` / Android IME |
+| **Paimon (`Esc`), `F`, `T`, `Z`, `X`, `WALK (Ctrl)`** | Chạm (luôn hiện kể cả khi `BAR:OFF`) | `Esc` / `F` / `T` / `Z` / `X` / `Left Ctrl` |
 
 ---
 
